@@ -206,4 +206,4 @@ Die Social-Profile (`sameAs`) pflegst du im Admin unter
 
 ## Lizenz
 
-Proprietär – © Johannes Baumann / [bmnnit](https://www.bmnnit.com). Siehe [LICENSE](LICENSE).
+[GPL-3.0-or-later](LICENSE) – © Johannes Baumann / [bmnnit](https://www.bmnnit.com).

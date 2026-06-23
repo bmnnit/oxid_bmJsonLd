@@ -4,7 +4,7 @@
     "type": "oxideshop-module",
     "keywords": ["oxid", "oxid-eshop", "module", "json-ld", "schema.org", "seo", "rich-results", "structured-data"],
     "homepage": "https://www.bmnnit.com",
-    "license": "proprietary",
+    "license": "GPL-3.0-or-later",
     "authors": [
         {
             "name": "Johannes Baumann",
