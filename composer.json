@@ -1,0 +1,34 @@
+{
+    "name": "bmnnit/oxid-bmjsonld",
+    "description": "OXID eShop module: schema.org JSON-LD (Product + Organization/OnlineStore with dynamic shipping) for better Google Rich Results & SEO.",
+    "type": "oxideshop-module",
+    "keywords": ["oxid", "oxid-eshop", "module", "json-ld", "schema.org", "seo", "rich-results", "structured-data"],
+    "homepage": "https://www.bmnnit.com",
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "Johannes Baumann",
+            "email": "info@bmnnit.com",
+            "homepage": "https://www.bmnnit.com"
+        }
+    ],
+    "require": {
+        "php": ">=7.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "Bmnnit\\bmJsonLd\\": ""
+        }
+    },
+    "extra": {
+        "oxideshop": {
+            "target-directory": "bmnnit/bmJsonLd",
+            "blacklist-filter": [
+                "README.md",
+                "LICENSE",
+                ".gitignore",
+                ".github/**/*"
+            ]
+        }
+    }
+}
