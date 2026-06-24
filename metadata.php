@@ -40,4 +40,18 @@ $aModule = array(
                 'file'     => 'Application/views/blocks/bmjsonld_footer.html.twig',
             ],
         ],
+        'settings'      => [
+            // Marke fürs Product- und Organization-Schema. Leer => Shop-Name.
+            ['group' => 'bmjsonld', 'name' => 'bmJsonLdBrand', 'type' => 'str', 'value' => ''],
+            // Firmierung. Leer => oxshops.oxcompany (Stammdaten).
+            ['group' => 'bmjsonld', 'name' => 'bmJsonLdLegalName', 'type' => 'str', 'value' => ''],
+            // Gründer. Leer => oxshops Vor-/Nachname (Stammdaten).
+            ['group' => 'bmjsonld', 'name' => 'bmJsonLdFounder', 'type' => 'str', 'value' => ''],
+            // Zusätzliche sameAs-URLs (z.B. Wikipedia), je Zeile eine URL.
+            ['group' => 'bmjsonld', 'name' => 'bmJsonLdSameAs', 'type' => 'arr', 'value' => []],
+            // hasShippingService aus den oxdelivery-Regeln ausgeben.
+            ['group' => 'bmjsonld', 'name' => 'bmJsonLdShipping', 'type' => 'bool', 'value' => false],
+            // hasCertification als JSON-Array (Bio/HACCP etc.), vom Shop zu pflegen.
+            ['group' => 'bmjsonld', 'name' => 'bmJsonLdCertifications', 'type' => 'str', 'value' => ''],
+        ],
 );

@@ -3,6 +3,7 @@
 namespace Bmnnit\bmJsonLd\Application\Model;
 
 use OxidEsales\Eshop\Core\Registry;
+use Bmnnit\bmJsonLd\Core\SettingsTrait;
 
 /**
  * Erweitert den Artikel um die Erzeugung von schema.org Product JSON-LD.
@@ -17,6 +18,8 @@ use OxidEsales\Eshop\Core\Registry;
  */
 class Article extends Article_parent
 {
+    use SettingsTrait;
+
     /**
      * Liefert das fertige JSON-LD (schema.org/Product) als JSON-String.
      * Das umschließende <script type="application/ld+json"> setzt das Template.
@@ -40,7 +43,7 @@ class Article extends Article_parent
             'url'         => $this->bmStripForceSid($this->getLink()),
             'brand'       => [
                 '@type' => 'Brand',
-                'name'  => $shop->oxshops__oxname->value,
+                'name'  => $this->bmGetBrandName($shop),
             ],
         ];
 
@@ -71,25 +74,32 @@ class Article extends Article_parent
         if ($variants && count($variants)) {
             $prices = [];
             $offers = [];
+            $availabilities = [];
             foreach ($variants as $variant) {
                 $price = $this->bmFormatPrice($variant->oxarticles__oxprice->value);
                 $prices[] = (float) $price;
+                $availability = $this->bmGetAvailability($variant);
+                $availabilities[] = $availability;
                 $offers[] = [
                     '@type'         => 'Offer',
                     'name'          => $variant->oxarticles__oxvarselect->value,
                     'price'         => $price,
                     'priceCurrency' => $currency,
                     'itemCondition' => 'https://schema.org/NewCondition',
-                    'availability'  => $this->bmGetAvailability($variant),
+                    'availability'  => $availability,
                 ];
             }
 
+            // itemCondition/availability auch auf AggregateOffer-Ebene (erbt von
+            // Offer) – damit Google die Verfügbarkeit zuverlässig anzeigt.
             return [
                 '@type'         => 'AggregateOffer',
                 'priceCurrency' => $currency,
                 'highPrice'     => (string) max($prices),
                 'lowPrice'      => (string) min($prices),
                 'offerCount'    => (string) count($prices),
+                'itemCondition' => 'https://schema.org/NewCondition',
+                'availability'  => $this->bmBestAvailability($availabilities),
                 'offers'        => $offers,
             ];
         }
@@ -123,6 +133,39 @@ class Article extends Article_parent
     }
 
     /**
+     * Markenname: Modul-Setting bmJsonLdBrand, sonst Shop-Name.
+     *
+     * @param object $shop
+     *
+     * @return string
+     */
+    protected function bmGetBrandName($shop)
+    {
+        $brand = $this->bmSettingString('bmJsonLdBrand');
+
+        return $brand !== '' ? $brand : (string) $shop->oxshops__oxname->value;
+    }
+
+    /**
+     * Beste Verfügbarkeit aus mehreren Varianten: InStock > PreOrder > OutOfStock.
+     *
+     * @param array $availabilities
+     *
+     * @return string
+     */
+    protected function bmBestAvailability(array $availabilities)
+    {
+        if (in_array('https://schema.org/InStock', $availabilities, true)) {
+            return 'https://schema.org/InStock';
+        }
+        if (in_array('https://schema.org/PreOrder', $availabilities, true)) {
+            return 'https://schema.org/PreOrder';
+        }
+
+        return 'https://schema.org/OutOfStock';
+    }
+
+    /**
      * Liefert den aggregateRating-Block oder null, wenn keine Bewertungen vorhanden.
      * Bildet das Verhalten der Detail-View inkl. bmChildRating-Fallback auf den
      * Vaterartikel nach.
@@ -131,7 +174,7 @@ class Article extends Article_parent
      */
     protected function bmGetAggregateRating()
     {
-        $blShowVariantsReviews = (bool) $this->getConfig()->getConfigParam('blShowVariantReviews');
+        $blShowVariantsReviews = (bool) Registry::getConfig()->getConfigParam('blShowVariantReviews');
 
         $count = (int) $this->getArticleRatingCount($blShowVariantsReviews);
         $value = round($this->getArticleRatingAverage($blShowVariantsReviews), 1);
@@ -159,7 +202,7 @@ class Article extends Article_parent
      */
     protected function bmGetReviews()
     {
-        if (!$this->getConfig()->getConfigParam('bl_perfLoadReviews')) {
+        if (!Registry::getConfig()->getConfigParam('bl_perfLoadReviews')) {
             return null;
         }
 

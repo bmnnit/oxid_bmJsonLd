@@ -20,6 +20,8 @@ use OxidEsales\Eshop\Core\DatabaseProvider;
  */
 class ViewConfig extends ViewConfig_parent
 {
+    use SettingsTrait;
+
     /** Obergrenze, ab der OXPARAMEND als "unbegrenzt" gilt. */
     const BM_OPEN_RANGE = 9999999999;
 
@@ -38,12 +40,41 @@ class ViewConfig extends ViewConfig_parent
             '@context' => 'https://schema.org',
             '@type'    => ['Organization', 'OnlineStore'],
             'name'     => $shop->oxshops__oxname->value,
-            'url'      => $this->getHomeLink(),
         ];
 
-        $sameAs = $this->bmGetSocialProfiles();
+        // Firmierung: Setting-Override, sonst Stammdaten (oxcompany).
+        $legalName = $this->bmSettingString('bmJsonLdLegalName');
+        if ($legalName === '') {
+            $legalName = trim((string) $shop->oxshops__oxcompany->value);
+        }
+        if ($legalName !== '') {
+            $data['legalName'] = $legalName;
+        }
+
+        $data['url'] = $this->getHomeLink();
+
+        // Marke: Setting-Override, sonst Shop-Name.
+        $brand = $this->bmSettingString('bmJsonLdBrand');
+        if ($brand === '') {
+            $brand = (string) $shop->oxshops__oxname->value;
+        }
+        if ($brand !== '') {
+            $data['brand'] = ['@type' => 'Brand', 'name' => $brand];
+        }
+
+        // Gründer: Setting-Override, sonst Stammdaten (Vor-/Nachname).
+        $founder = $this->bmSettingString('bmJsonLdFounder');
+        if ($founder === '') {
+            $founder = trim(preg_replace('/\s+/', ' ', $shop->oxshops__oxfname->value . ' ' . $shop->oxshops__oxlname->value));
+        }
+        if ($founder !== '') {
+            $data['founder'] = ['@type' => 'Person', 'name' => $founder];
+        }
+
+        // sameAs: Theme-Social-Profile + zusätzliche URLs aus dem Setting.
+        $sameAs = array_merge($this->bmGetSocialProfiles(), $this->bmGetExtraSameAs());
         if ($sameAs) {
-            $data['sameAs'] = $sameAs;
+            $data['sameAs'] = array_values(array_unique($sameAs));
         }
 
         $logo = $this->bmGetLogoUrl();
@@ -61,9 +92,17 @@ class ViewConfig extends ViewConfig_parent
             $data['vatID'] = $vatId;
         }
 
-        $services = $this->bmGetShippingServices();
-        if ($services) {
-            $data['hasShippingService'] = $services;
+        $certifications = $this->bmGetCertifications();
+        if ($certifications) {
+            $data['hasCertification'] = $certifications;
+        }
+
+        // Versandservices nur auf Wunsch (Setting), Default aus.
+        if ($this->bmSettingBool('bmJsonLdShipping')) {
+            $services = $this->bmGetShippingServices();
+            if ($services) {
+                $data['hasShippingService'] = $services;
+            }
         }
 
         return json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
@@ -231,6 +270,46 @@ class ViewConfig extends ViewConfig_parent
         }
 
         return $profiles;
+    }
+
+    /**
+     * Zusätzliche sameAs-URLs aus dem Modul-Setting (z.B. Wikipedia).
+     *
+     * @return array
+     */
+    protected function bmGetExtraSameAs()
+    {
+        $urls = [];
+        foreach ($this->bmSettingArray('bmJsonLdSameAs') as $url) {
+            $url = trim((string) $url);
+            if ($url !== '') {
+                $urls[] = $url;
+            }
+        }
+
+        return $urls;
+    }
+
+    /**
+     * hasCertification aus dem Modul-Setting (JSON-Array von Certification-
+     * Objekten). Wird unverändert ins Schema durchgereicht; leer => keine.
+     *
+     * @return array
+     */
+    protected function bmGetCertifications()
+    {
+        $json = trim($this->bmSettingString('bmJsonLdCertifications'));
+        if ($json === '') {
+            return [];
+        }
+
+        $decoded = json_decode($json, true);
+        if (!is_array($decoded)) {
+            return [];
+        }
+
+        // Einzelnes Objekt in ein Array verpacken.
+        return isset($decoded[0]) ? $decoded : [$decoded];
     }
 
     /**
