@@ -27,10 +27,17 @@ $aModule = array(
             \OxidEsales\Eshop\Core\ViewConfig::class => \Bmnnit\bmJsonLd\Core\ViewConfig::class,
         ],
         'blocks'        => [
+            // OXID 6 / Smarty-Theme
             [
                 'template' => 'layout/footer.tpl',
                 'block'    => 'footer_main',
                 'file'     => 'Application/views/blocks/bmjsonld_footer.tpl',
+            ],
+            // OXID 7 / Twig-Theme
+            [
+                'template' => 'layout/footer.html.twig',
+                'block'    => 'footer_main',
+                'file'     => 'Application/views/blocks/bmjsonld_footer.html.twig',
             ],
         ],
 );

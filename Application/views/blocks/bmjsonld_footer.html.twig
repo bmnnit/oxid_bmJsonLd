@@ -1,0 +1,9 @@
+{{ parent() }}
+{% if oView.getProduct() %}
+    <script type="application/ld+json">
+        {{ oView.getProduct().getJsonLd()|raw }}
+    </script>
+{% endif %}
+<script type="application/ld+json">
+    {{ oViewConf.getShopJsonLd()|raw }}
+</script>

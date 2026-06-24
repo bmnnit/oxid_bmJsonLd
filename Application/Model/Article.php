@@ -214,12 +214,12 @@ class Article extends Article_parent
         // <style>/<script>-Blöcke inkl. Inhalt entfernen, sonst bliebe CSS/JS als Text.
         $text = preg_replace('#<(style|script)\b[^>]*>.*?</\1>#is', ' ', $text);
 
-        // OXID/Smarty-Tags [{...}] auf ihren sichtbaren Linktext reduzieren. Der
-        // zweite quotierte Parameter ist bei generateSeoLink/generateCmsLink/
-        // generateCatLinkById/generatePicSet der Titel; Tags ohne zweiten Parameter
-        // (z.B. getCmsHrefLink, include) werden komplett entfernt. Reines PHP,
-        // daher unabhängig von Smarty/Twig.
-        $text = preg_replace_callback('/\[\{.*?\}\]/s', function ($matches) {
+        // Template-Tags auf ihren sichtbaren Linktext reduzieren – sowohl Smarty
+        // ( [{$oxcmp_utils->generateCmsLink('id','Titel')}] ) als auch Twig
+        // ( {{ seoCmsLink('id','Titel') }} ), da migrierte Beschreibungen beides
+        // enthalten können. Der zweite quotierte Parameter ist der Titel; Tags
+        // ohne zweiten Parameter werden komplett entfernt. Reines PHP.
+        $text = preg_replace_callback('/\[\{.*?\}\]|\{\{.*?\}\}/s', function ($matches) {
             if (preg_match_all('/([\'"])(.*?)\1/s', $matches[0], $args) && count($args[2]) >= 2) {
                 return $args[2][1];
             }
